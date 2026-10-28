@@ -151,7 +151,7 @@ public record DoubleRange(double min, double max) implements Serializable {
 
   /// Returns an interval which has the highest lower bound of this and the `other` interval and the
   /// lowest upper bound of this and the `other` interval. The returned interval is the intersection
-  /// of this and the `other` interval, if not empty. If this interval is $\[a_1,b_2\]$ and `other`
+  /// of this and the `other` interval, if not empty. If this interval is $\[a_1,b_1\]$ and `other`
   /// is $\[a_2,b_2\]$, then returns $\[\max(a_1,a_2),\min(b_1,b_2)\]$.
   ///
   /// @param other the other interval
