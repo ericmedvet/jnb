@@ -101,6 +101,9 @@ public class Interpolator {
       return null;
     }
     if (keyPieces.size() == 1) {
+      if (value instanceof InterpolableString iS) {
+        value = iS.interpolate(paramMap);
+      }
       return value;
     }
     return getKeyFromParamMap((ParamMap) value, keyPieces.subList(1, keyPieces.size()));

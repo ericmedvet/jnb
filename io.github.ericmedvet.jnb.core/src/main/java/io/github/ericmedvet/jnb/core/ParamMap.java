@@ -24,14 +24,16 @@ import java.util.Map;
 import java.util.SequencedSet;
 import java.util.Set;
 
-/// An object mapping parameter names (strings) to parameter (typed) values. Values are type by
-/// means of [Type], whose constants are associated with Java types. Parameter values can be
-/// retrieved by name (with [#value(String)]) or by name and [Type] (with [#value(String, Type)]):
-/// with the latter, the actual runtime Java type of the returned value is the one associated with
-/// the provided `Type`. Typically, instances of this interface may be obtained by parsing a string,
-/// through the [io.github.ericmedvet.jnb.core.parsing.StringParser#parse(String)] map, or by
-/// obtaining modified views of an existing `ParamMap`, e.g., through [#with(String, Object)] and
-/// [#without(String...)] methods.
+/// An object mapping parameter names (strings) to parameter (typed) values. Values are typed by
+/// means of [Type], whose constants are associated with Java types (one-to-one, except
+/// [Type#STRING] and [Type#STRINGS], which can be either `String` or [InterpolableString]).
+/// Parameter values can be retrieved by name (with [#value(String)]) or by name and [Type] (with
+/// [#value(String, Type)]): with the latter, the actual runtime Java type of the returned value is
+/// the one associated with the provided `Type`. Typically, instances of this interface may be
+/// obtained by parsing a string, through the
+/// [io.github.ericmedvet.jnb.core.parsing.StringParser#parse(String)] map, or by obtaining modified
+/// views of an existing `ParamMap`, e.g., through [#with(String, Object)] and [#without(String...)]
+/// methods.
 ///
 /// A `ParamMap` can have another `ParamMap` as parent. Typically, this is set to the map containing
 /// this map as a value.
@@ -72,8 +74,8 @@ public interface ParamMap {
   /// @return the names of the parameters of this map
   Set<String> names();
 
-  /// Returns the parent map of this map, if any. Typically, the parent map is the map containing this
-  /// map as a value.
+  /// Returns the parent map of this map, if any. Typically, the parent map is the map containing
+  /// this map as a value.
   ///
   /// @return the parent map of this map, or `null` if this map has no parent
   ParamMap parent();
@@ -167,7 +169,7 @@ public interface ParamMap {
     INT("i"),
     /// Real numbers, associated with `Double`; the type is rendered as `d`.
     DOUBLE("d"),
-    /// Strings, associated with `String`; the type is rendered as `s`.
+    /// Strings, associated with `String` or [InterpolableString]; the type is rendered as `s`.
     STRING("s"),
     /// Boolean values, associated with `Boolean`; the type is rendered as `b`.
     BOOLEAN("b"),
@@ -182,7 +184,7 @@ public interface ParamMap {
     INTS("i[]"),
     /// Lists of real numbers, associated with `List<Double>`; the type is rendered as `d[]`.
     DOUBLES("d[]"),
-    /// Lists of strings, associated with `List<String>`; the type is rendered as `s[]`.
+    /// Lists of strings, associated with `List<String>`, `List<InterpolableString>`, or `List<Object>` depending on the contents, each being either String of [InterpolableString]; the type is rendered as `s[]`.
     STRINGS("s[]"),
     /// Lists of Boolean values, associated with `List<Boolean>`; the type is rendered as `b[]`.
     BOOLEANS("b[]"),

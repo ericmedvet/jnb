@@ -102,6 +102,24 @@ public record AutoBuiltDocumentedBuilder<T>(
         (Class) pi.enumClass()
     );
     if (value != null) {
+      if (pi.type().equals(ParamMap.Type.STRING) && value instanceof InterpolableString iS) {
+        if (m instanceof NamedParamMap npm) {
+          return iS.interpolate(nb.fillWithDefaults(npm));
+        }
+        return iS.interpolate(m);
+      }
+      if (pi.type().equals(ParamMap.Type.STRINGS) && value instanceof List<?> values) {
+        if (m instanceof NamedParamMap npm) {
+          m = nb.fillWithDefaults(npm);
+        }
+        final ParamMap interpolationMap = m;
+        return values.stream()
+            .map(o -> switch (o) {
+              case InterpolableString iS -> iS.interpolate(interpolationMap);
+              default -> o.toString();
+            })
+            .toList();
+      }
       return value;
     }
     if (m.names().contains(pi.name())) {
