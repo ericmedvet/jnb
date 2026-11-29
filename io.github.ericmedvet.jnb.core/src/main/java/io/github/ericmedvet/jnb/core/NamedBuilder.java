@@ -23,7 +23,6 @@ import io.github.classgraph.ClassGraph;
 import io.github.classgraph.ClassInfo;
 import io.github.classgraph.ClassMemberInfo;
 import io.github.classgraph.ScanResult;
-import io.github.ericmedvet.jnb.core.ParamMap.Type;
 import io.github.ericmedvet.jnb.core.parsing.StringParser;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Modifier;
@@ -94,7 +93,10 @@ public class NamedBuilder<X> {
         nb = nb.and(dci.prefixes, NamedBuilder.fromClass(dci.clazz));
       }
     }
-    record DiscoverableAlias(List<String> prefixes, Alias alias, DiscoverableClassInfo discoverableClassInfo) {
+    record DiscoverableAlias(
+        List<String> prefixes, Alias alias,
+        DiscoverableClassInfo discoverableClassInfo
+    ) {
 
       public String of() {
         return AutoBuiltDocumentedBuilder.fromAlias(alias, null, "null").getName();
@@ -226,7 +228,7 @@ public class NamedBuilder<X> {
   /// @param clazz the class from which to create the builder
   /// @param <C>   the type of the class
   /// @return a `NamedBuilder` capable of building instances of `C`, whose name is the simple name
-  ///  of the class in lower camel case
+  /// of the class in lower camel case
   @SuppressWarnings({"unchecked", "unused"})
   public static <C> NamedBuilder<C> fromClass(Class<? extends C> clazz) {
     List<Constructor<?>> constructors = Arrays.stream(clazz.getConstructors()).toList();
@@ -276,7 +278,7 @@ public class NamedBuilder<X> {
   ///
   /// @param namedBuilder the `NamedBuilder` to represent
   /// @param newLine      if true, each builder will be on a new line; otherwise, they will be
-  ///                     separated by "; "
+  /// separated by "; "
   /// @return a string representation of the `NamedBuilder`
   public static String prettyToString(NamedBuilder<?> namedBuilder, boolean newLine) {
     return namedBuilder.builders.entrySet()
@@ -294,7 +296,7 @@ public class NamedBuilder<X> {
   /// Creates a new `NamedBuilder` by adding all builders from `otherNamedBuilder` under a given
   /// prefix. The returned `NamedBuilder will have all the builders of this `NamedBuilder`, with
   /// their original name, and all the builders of `otherNamedBuilder`, with their name prefixed by
-  ///`prefix` followed by [NamedBuilder#NAME_SEPARATOR].
+  /// `prefix` followed by [NamedBuilder#NAME_SEPARATOR].
   ///
   /// @param prefix            the prefix to apply to the names of the added builders
   /// @param otherNamedBuilder the `NamedBuilder` whose builders are to be added
@@ -341,11 +343,11 @@ public class NamedBuilder<X> {
   /// @param map             the `NamedParamMap` containing the parameters for building the object
   /// @param defaultSupplier a supplier for a default object, used if no builder is found
   /// @param index           the index of the object to build (different from 0 if the object is a
-  ///                        part of sequence)
+  /// part of sequence)
   /// @param <T>             the specific type of object to build
   /// @return the built object
   /// @throws BuilderException if there is no builder for the map name or the building fails and no
-  ///                          default supplier is provided
+  /// default supplier is provided
   @SuppressWarnings("unchecked")
   public <T extends X> T build(NamedParamMap map, Supplier<T> defaultSupplier, int index) throws BuilderException {
     if (map == null) {
@@ -386,7 +388,7 @@ public class NamedBuilder<X> {
   /// @param <T>             the specific type of object to build
   /// @return the built object
   /// @throws BuilderException if there is no builder for the map name or the building fails and no
-  ///                          default supplier is provided
+  /// default supplier is provided
   @SuppressWarnings("unused")
   public <T extends X> T build(String mapString, Supplier<T> defaultSupplier) throws BuilderException {
     return build(StringParser.parse(mapString), defaultSupplier, 0);
@@ -455,6 +457,8 @@ public class NamedBuilder<X> {
   /// Fills the provided `NamedParamMap` with default values where parameters are missing, based on
   /// the builder, if any, associated with the map name in this `NamedBuilder`. Note that default
   /// values are present in builders of type [DocumentedBuilder], not necessarily in any builder.
+  /// The returned `NamedParamMap` names will be a superset (possibly the same) of the set of the
+  /// names in the input `map`.
   ///
   /// @param map the `NamedParamMap` to fill with defaults
   /// @return a new `NamedParamMap` with default values applied
@@ -467,10 +471,7 @@ public class NamedBuilder<X> {
     }
     // fill map
     Map<String, Object> values = new HashMap<>();
-    for (DocumentedBuilder.ParamInfo p : builder.params()
-        .stream()
-        .sorted((p1, p2) -> p1.interpolationString() == null ? -1 : (p2.interpolationString() == null ? 1 : 0))
-        .toList()) {
+    for (DocumentedBuilder.ParamInfo p : builder.params()) {
       if (p.injection() != Param.Injection.NONE) {
         continue;
       }
@@ -481,12 +482,6 @@ public class NamedBuilder<X> {
       );
       if (value == null) {
         value = p.defaultValue();
-        if (value == null && p.type().equals(Type.STRING) && p.interpolationString() != null) {
-          value = Interpolator.interpolate(
-              p.interpolationString(),
-              new MapNamedParamMap(map.getName(), values)
-          );
-        }
       }
       if (value instanceof NamedParamMap npm) {
         value = fillWithDefaults(npm);
@@ -495,6 +490,10 @@ public class NamedBuilder<X> {
         values.put(p.name(), value);
       }
     }
-    return new MapNamedParamMap(map.getName(), values);
+    map.names()
+        .stream()
+        .filter(n -> !values.containsKey(n))
+        .forEach(n -> values.put(n, map.value(n)));
+    return new MapNamedParamMap(map.getName(), values, map.parent());
   }
 }

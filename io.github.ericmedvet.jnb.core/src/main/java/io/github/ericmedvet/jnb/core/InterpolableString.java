@@ -19,49 +19,63 @@
  */
 package io.github.ericmedvet.jnb.core;
 
-import java.util.function.Function;
+import io.github.ericmedvet.jnb.core.parsing.StringParser;
+import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
-public interface InterpolableString {
+public record InterpolableString(List<Chunk> chunks) {
 
-  String interpolate(ParamMap paramMap);
-
-  static InterpolableString from(String format) {
-    return from(pm -> Interpolator.interpolate(format, pm), format);
+  public InterpolableString(String format) {
+    this(List.of(new Chunk(format, false)));
   }
 
-  static InterpolableString from(Function<ParamMap, String> interpolator, String representation) {
-    return new InterpolableString() {
-      @Override
-      public String interpolate(ParamMap paramMap) {
-        return interpolator.apply(paramMap);
-      }
-
-      @Override
-      public String toString() {
-        return representation;
-      }
-    };
+  private static String quote(String s, String boundary) {
+    return boundary + s + boundary;
   }
 
-  default InterpolableString and(InterpolableString other) {
-    return from(
-        pm -> interpolate(pm) + other.interpolate(pm),
-        this + other.toString()
+  public InterpolableString and(InterpolableString other) {
+    return new InterpolableString(
+        Stream.concat(
+            chunks.stream(),
+            other.chunks.stream()
+        ).toList()
     );
   }
 
-  default InterpolableString prefixed(String string) {
-    return from(
-        pm -> string + interpolate(pm),
-        string + this
+  public String interpolate(ParamMap paramMap) {
+    return chunks.stream()
+        .map(c -> c.isFixed ? c.content : Interpolator.interpolate(c.content, paramMap))
+        .collect(Collectors.joining());
+  }
+
+  public InterpolableString prefixed(String string) {
+    return new InterpolableString(
+        Stream.concat(
+            Stream.of(new Chunk(string, true)),
+            chunks.stream()
+        ).toList()
     );
   }
 
-  default InterpolableString suffixed(String string) {
-    return from(
-        pm -> interpolate(pm) + string,
-        this + string
+  public InterpolableString suffixed(String string) {
+    return new InterpolableString(
+        Stream.concat(
+            chunks.stream(),
+            Stream.of(new Chunk(string, true))
+        ).toList()
     );
+  }
+
+  @Override
+  public String toString() {
+    return chunks.stream()
+        .map(c -> quote(c.content, c.isFixed ? "\"" : StringParser.INTERPOLABLE_STRING_BOUNDARY))
+        .collect(Collectors.joining("+"));
+  }
+
+  public record Chunk(String content, boolean isFixed) {
+
   }
 
 }

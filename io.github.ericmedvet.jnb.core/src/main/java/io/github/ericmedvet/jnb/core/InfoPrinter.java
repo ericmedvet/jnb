@@ -70,9 +70,6 @@ public class InfoPrinter {
     if (compatibility.paramInfo.defaultValue() != null) {
       return "`%s`".formatted(compatibility.paramInfo().defaultValue());
     }
-    if (compatibility.paramInfo.interpolationString() != null) {
-      return "interpolate `%s`".formatted(compatibility.paramInfo().interpolationString());
-    }
     return "";
   }
 

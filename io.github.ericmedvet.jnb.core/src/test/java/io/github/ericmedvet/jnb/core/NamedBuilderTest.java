@@ -21,6 +21,7 @@ package io.github.ericmedvet.jnb.core;
 
 import static org.assertj.core.api.Assertions.*;
 
+import io.github.ericmedvet.jnb.core.parsing.StringParser;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -127,4 +128,54 @@ class NamedBuilderTest {
         .isEqualTo(List.of("bella", "brava"));
   }
 
+  @Test
+  void buildWithConstant() {
+    assertThat((Dog) NB.build("""
+        $name = sissi
+        dog(name=$name)
+        """))
+        .as("string")
+        .extracting(Dog::name)
+        .isEqualTo("sissi");
+    assertThat((Dog) NB.build("""
+        $name = ''dog-{color}''
+        dog(name=$name;color=black)
+        """))
+        .as("simple interpolated string")
+        .extracting(Dog::name)
+        .isEqualTo("dog-BLACK");
+    assertThat((Dog) NB.build("""
+        $bellaNickName = ''bella {name}''
+        dog(name=sissi;nickNames=[nera;$bellaNickName])
+        """))
+        .as("interpolated string as list value")
+        .extracting(Dog::nickNames)
+        .isEqualTo(List.of("nera", "bella sissi"));
+    assertThat((Dog) NB.build("""
+        $suffix = ''bella-{color}''
+        dog(name="sissi "+$suffix;color=black)
+        """))
+        .as("interpolated string as suffix")
+        .extracting(Dog::name)
+        .isEqualTo("sissi bella-BLACK");
+    assertThat((Dog) NB.build("""
+        $prefix = ''bella-{color}''
+        dog(name=$prefix+" sissi";color=black)
+        """))
+        .as("interpolated string as suffix")
+        .extracting(Dog::name)
+        .isEqualTo("bella-BLACK sissi");
+  }
+
+  @Test
+  void fillWithDefaults() {
+    assertThat(NB.fillWithDefaults(StringParser.parse("dog(name=sissi)")))
+        .as("contains missing enum")
+        .extracting(npm -> npm.value("color"))
+        .isEqualTo(Color.RED);
+    assertThat(NB.fillWithDefaults(StringParser.parse("dog(name=sissi;size=m)")))
+        .as("retains useless var")
+        .extracting(npm -> npm.value("size"))
+        .isEqualTo("m");
+  }
 }

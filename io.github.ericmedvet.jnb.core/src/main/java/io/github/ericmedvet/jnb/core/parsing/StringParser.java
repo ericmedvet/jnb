@@ -39,10 +39,10 @@ public class StringParser {
   public static final String VOID_REGEX = "\\s*(" + COMMENT_REGEX + ")*";
   public static final String CONST_NAME_PREFIX = "$";
   public static final String QUOTED_STRING_BOUNDARY = "\"";
-  public static final String INTERPOLATED_STRING_BOUNDARY = "''";
+  public static final String INTERPOLABLE_STRING_BOUNDARY = "''";
   public static final String PLAIN_STRING_REGEX = "[A-Za-z][A-Za-z0-9_]*";
   public static final String QUOTED_STRING_REGEX = QUOTED_STRING_BOUNDARY + "[^" + QUOTED_STRING_BOUNDARY + "]*" + QUOTED_STRING_BOUNDARY;
-  public static final String INTERPOLATED_STRING_REGEX = INTERPOLATED_STRING_BOUNDARY + "[^" + INTERPOLATED_STRING_BOUNDARY + "]*" + INTERPOLATED_STRING_BOUNDARY;
+  public static final String INTERPOLABLE_STRING_REGEX = INTERPOLABLE_STRING_BOUNDARY + "[^" + INTERPOLABLE_STRING_BOUNDARY + "]*" + INTERPOLABLE_STRING_BOUNDARY;
   public static final String IMPORT_REGEX = "@import";
 
   private static final Logger L = Logger.getLogger(StringParser.class.getName());
@@ -243,7 +243,7 @@ public class StringParser {
 
   private ISNode parseIS(int i) throws ParseException {
     Token sToken = TokenType.INTERPOLATED_STRING.next(s, i, path);
-    return new ISNode(sToken, InterpolableString.from(sToken.trimmedUnquotedContent(s)));
+    return new ISNode(sToken, new InterpolableString(sToken.trimmedUnquotedContent(s)));
   }
 
   private ISCSENode parseISCSE(int i) throws ParseException {

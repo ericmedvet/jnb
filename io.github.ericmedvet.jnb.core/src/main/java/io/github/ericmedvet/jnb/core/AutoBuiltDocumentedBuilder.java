@@ -55,6 +55,9 @@ public record AutoBuiltDocumentedBuilder<T>(
     if (type.equals(ParamMap.Type.STRING) && !pa.dS().equals(Param.UNDEFAULTED_STRING)) {
       return pa.dS();
     }
+    if (type.equals(ParamMap.Type.STRING) && !pa.iS().equals(Param.UNDEFAULTED_STRING)) {
+      return new InterpolableString(pa.iS());
+    }
     if (type.equals(ParamMap.Type.ENUM) && !pa.dS().equals(Param.UNDEFAULTED_STRING)) {
       //noinspection rawtypes,unchecked
       return Enum.valueOf((Class) clazz, pa.dS().toUpperCase());
@@ -130,12 +133,6 @@ public record AutoBuiltDocumentedBuilder<T>(
     }
     if (pi.defaultValue() != null) {
       return pi.defaultValue();
-    }
-    if (pi.type().equals(ParamMap.Type.STRING) && pi.interpolationString() != null) {
-      if (m instanceof NamedParamMap npm) {
-        return new Interpolator(pi.interpolationString()).interpolate(nb.fillWithDefaults(npm));
-      }
-      return new Interpolator(pi.interpolationString()).interpolate(m);
     }
     throw new IllegalArgumentException(
         "Unvalued undefaulted parameter \"%s\"".formatted(pi.name())
@@ -265,6 +262,13 @@ public record AutoBuiltDocumentedBuilder<T>(
                   executable.getParameters()[k],
                   (NamedBuilder<Object>) namedBuilder
               );
+              if (params[k] instanceof InterpolableString interpolableString) {
+                ParamMap filledMap = map;
+                if (map instanceof NamedParamMap npm) {
+                  filledMap = namedBuilder.fillWithDefaults(npm);
+                }
+                params[k] = interpolableString.interpolate(filledMap);
+              }
             } catch (RuntimeException e) {
               throw new BuilderException(
                   "Cannot build param \"%s\" for \"%s\""
@@ -374,7 +378,6 @@ public record AutoBuiltDocumentedBuilder<T>(
             null,
             name,
             buildDefaultValue(ParamMap.Type.INT, Integer.class, paramAnnotation),
-            null,
             paramAnnotation.injection(),
             parameter.getParameterizedType()
         );
@@ -385,7 +388,6 @@ public record AutoBuiltDocumentedBuilder<T>(
             null,
             name,
             buildDefaultValue(ParamMap.Type.DOUBLE, Double.class, paramAnnotation),
-            null,
             paramAnnotation.injection(),
             parameter.getParameterizedType()
         );
@@ -396,7 +398,6 @@ public record AutoBuiltDocumentedBuilder<T>(
             null,
             name,
             buildDefaultValue(ParamMap.Type.STRING, String.class, paramAnnotation),
-            paramAnnotation.iS().equals(Param.UNDEFAULTED_STRING) ? null : paramAnnotation.iS(),
             paramAnnotation.injection(),
             parameter.getParameterizedType()
         );
@@ -407,7 +408,6 @@ public record AutoBuiltDocumentedBuilder<T>(
             null,
             name,
             buildDefaultValue(ParamMap.Type.BOOLEAN, Boolean.class, paramAnnotation),
-            null,
             paramAnnotation.injection(),
             parameter.getParameterizedType()
         );
@@ -418,7 +418,6 @@ public record AutoBuiltDocumentedBuilder<T>(
             parameter.getType(),
             name,
             buildDefaultValue(ParamMap.Type.ENUM, parameter.getType(), paramAnnotation),
-            null,
             paramAnnotation.injection(),
             parameter.getParameterizedType()
         );
@@ -431,7 +430,6 @@ public record AutoBuiltDocumentedBuilder<T>(
               null,
               name,
               buildDefaultValue(ParamMap.Type.INTS, Integer.class, paramAnnotation),
-              null,
               paramAnnotation.injection(),
               parameter.getParameterizedType()
           );
@@ -445,7 +443,6 @@ public record AutoBuiltDocumentedBuilder<T>(
               null,
               name,
               buildDefaultValue(ParamMap.Type.DOUBLES, Double.class, paramAnnotation),
-              null,
               paramAnnotation.injection(),
               parameter.getParameterizedType()
           );
@@ -459,7 +456,6 @@ public record AutoBuiltDocumentedBuilder<T>(
               null,
               name,
               buildDefaultValue(ParamMap.Type.STRINGS, String.class, paramAnnotation),
-              null,
               paramAnnotation.injection(),
               parameter.getParameterizedType()
           );
@@ -473,7 +469,6 @@ public record AutoBuiltDocumentedBuilder<T>(
               null,
               name,
               buildDefaultValue(ParamMap.Type.BOOLEANS, Boolean.class, paramAnnotation),
-              null,
               paramAnnotation.injection(),
               parameter.getParameterizedType()
           );
@@ -495,7 +490,6 @@ public record AutoBuiltDocumentedBuilder<T>(
               clazz,
               name,
               buildDefaultValue(ParamMap.Type.ENUMS, clazz, paramAnnotation),
-              null,
               paramAnnotation.injection(),
               parameter.getParameterizedType()
           );
@@ -513,7 +507,6 @@ public record AutoBuiltDocumentedBuilder<T>(
                   NamedParamMap.class,
                   paramAnnotation
               ),
-              null,
               paramAnnotation.injection(),
               parameter.getParameterizedType()
           );
@@ -525,7 +518,6 @@ public record AutoBuiltDocumentedBuilder<T>(
             null,
             name,
             buildDefaultValue(ParamMap.Type.NAMED_PARAM_MAPS, Object.class, paramAnnotation),
-            null,
             paramAnnotation.injection(),
             parameter.getParameterizedType()
         );
@@ -535,7 +527,6 @@ public record AutoBuiltDocumentedBuilder<T>(
           null,
           name,
           buildDefaultValue(ParamMap.Type.NAMED_PARAM_MAP, Object.class, paramAnnotation),
-          null,
           paramAnnotation.injection(),
           parameter.getParameterizedType()
       );
@@ -564,18 +555,21 @@ public record AutoBuiltDocumentedBuilder<T>(
   /// `NamedParamMap` will have the `name()` of the `Alias` and the parameters defined in the
   /// `value()` of the `Alias`, which can possibly have values defined as constants (through
   /// [StringParser#CONST_NAME_PREFIX]) and being pass-through parameters. The values of those
-  /// constants are taken from the `map`, i.e., they are resolved from it. If the map does not
-  /// contain the value for a param, nor it is specified in the `alias` (i.e., there is no value for
-  /// the `value` param of the corresponding [PassThroughParam]), then `defaultValue` is used (if not `null`).
+  /// constants are taken from the `map`, i.e., they are resolved from it. If the map is `null` or
+  /// does not contain the value for a param, nor it is specified in the `alias` (i.e., there is no
+  /// value for the `value` param of the corresponding [PassThroughParam]), then `defaultValue` is
+  /// used (if not `null`). The returned map will also have the parameters defined in the input
+  /// `map`, if not `null`, but not in the `value()` of the `Alias`.
   ///
   /// For example, given a map with `name` -> `"Eric"`, `age` -> `46`, and `lang` -> `"Italian"`,
   /// and an `Alias` named `headPerson`, a value `person(name = $name; age = $age; role = head)`,
   /// and `name` and `age` as pass-through parameters, the resulting map will have the values `name`
-  /// -> `"Eric"`, `age` -> `46`, `role` -> `"head"`.
+  /// -> `"Eric"`, `age` -> `46`, `role` -> `"head"`, and `lang` -> `"Italian"`.
   ///
-  /// @param alias the alias annotation
-  /// @param map   a parameter map to resolve pass-through parameters
-  /// @param defaultValue the default string to used while building (through parsing) the map from the alias; set to `null` to purposely not including an unvalued parameter
+  /// @param alias        the alias annotation
+  /// @param map          a parameter map to resolve pass-through parameters, possibly `null`
+  /// @param defaultValue the default string to used while building (through parsing) the map from
+  /// the alias; set to `null` to purposely not including an unvalued parameter
   /// @return a NamedParamMap representing the alias
   public static NamedParamMap fromAlias(Alias alias, ParamMap map, String defaultValue) {
     String consts = Arrays.stream(alias.passThroughParams())
@@ -587,7 +581,15 @@ public record AutoBuiltDocumentedBuilder<T>(
         )
         .collect(Collectors.joining("\n"));
     consts = consts + "\n" + alias.value();
-    return StringParser.parse(consts);
+    NamedParamMap parsed = StringParser.parse(consts);
+    if (map != null) {
+      for (String name : map.names()) {
+        if (!parsed.names().contains(name)) {
+          parsed = parsed.with(name, map.value(name));
+        }
+      }
+    }
+    return parsed;
   }
 
   private static Optional<String> aliasParamValue(PassThroughParam p, ParamMap map) {

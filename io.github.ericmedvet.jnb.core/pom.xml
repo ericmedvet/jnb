@@ -31,7 +31,8 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
         <configuration>
-          <argLine>--add-opens io.github.ericmedvet.jnb.core/io.github.ericmedvet.jnb.core=org.junit.platform.commons</argLine>
+          <argLine>--add-opens io.github.ericmedvet.jnb.core/io.github.ericmedvet.jnb.core=org.junit.platform.commons
+            --add-opens io.github.ericmedvet.jnb.core/io.github.ericmedvet.jnb.core.parsing=org.junit.platform.commons</argLine>
         </configuration>
       </plugin>
     </plugins>

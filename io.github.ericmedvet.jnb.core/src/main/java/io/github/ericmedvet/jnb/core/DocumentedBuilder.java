@@ -20,7 +20,6 @@
 package io.github.ericmedvet.jnb.core;
 
 import io.github.ericmedvet.jnb.core.Param.Injection;
-import io.github.ericmedvet.jnb.core.ParamMap.Type;
 import java.lang.reflect.Executable;
 import java.util.Arrays;
 import java.util.List;
@@ -109,7 +108,6 @@ public interface DocumentedBuilder<T> extends Builder<T> {
                     pi.enumClass,
                     pi.name,
                     preMap.names().contains(pi.name) ? preMap.value(pi.name) : pi.defaultValue,
-                    pi.interpolationString,
                     pi.injection,
                     pi.javaType
                 )
@@ -121,7 +119,6 @@ public interface DocumentedBuilder<T> extends Builder<T> {
                     null,
                     p.name(),
                     aliasedParamDefaultValue(p.type(), p.enumClass(), p.value()),
-                    null,
                     Injection.NONE,
                     String.class
                 )
@@ -154,7 +151,6 @@ public interface DocumentedBuilder<T> extends Builder<T> {
   /// @param enumClass           the (optional) `enum` class of the param (if any)
   /// @param name                the name of the param
   /// @param defaultValue        the (optional) default value of the param
-  /// @param interpolationString the (optional) interpolation string of the param
   /// @param injection           an enum saying if the param, when building, has to be filled with
   ///                            special values
   /// @param javaType            the Java type of the param
@@ -163,7 +159,6 @@ public interface DocumentedBuilder<T> extends Builder<T> {
       Class<?> enumClass,
       String name,
       Object defaultValue,
-      String interpolationString,
       Param.Injection injection,
       java.lang.reflect.Type javaType
   ) {
@@ -175,9 +170,6 @@ public interface DocumentedBuilder<T> extends Builder<T> {
     @Override
     public String toString() {
       String defaultValueString = defaultValue != null ? defaultValue.toString() : "";
-      if (type.equals(Type.STRING) && interpolationString != null && defaultValueString.isEmpty()) {
-        defaultValueString = interpolationString;
-      }
       return String.format(
           "%s = %s%s",
           injection.equals(Param.Injection.NONE) ? name : injection.toString().toLowerCase(),

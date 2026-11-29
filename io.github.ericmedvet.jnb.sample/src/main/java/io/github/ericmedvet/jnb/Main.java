@@ -77,7 +77,7 @@ public class Main {
             Map.entry("number", 46),
             Map.entry("gender", Gender.M),
             Map.entry("genders", List.of(Gender.M, "f")),
-            Map.entry("longName", InterpolableString.from("{name} ({number})")),
+            Map.entry("longName", new InterpolableString("{name} ({number})")),
             Map.entry("bool", false),
             Map.entry("bools", List.of(false, true, "true"))
         )

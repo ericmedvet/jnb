@@ -19,7 +19,6 @@
  */
 package io.github.ericmedvet.jnb.core;
 
-import io.github.ericmedvet.jnb.core.parsing.StringParser;
 import io.github.ericmedvet.jnb.core.parsing.TokenType;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -121,17 +120,6 @@ public class MapNamedParamMap implements NamedParamMap, Formattable {
     return null;
   }
 
-  private static String getOrInterpolate(Object value, ParamMap paramMap) {
-    if (value instanceof InterpolableString interpolableString) {
-      try {
-        return interpolableString.interpolate(paramMap);
-      } catch (RuntimeException e) {
-        return "ERR:" + interpolableString;
-      }
-    }
-    return value.toString();
-  }
-
   private static String indent(int w) {
     return IntStream.range(0, w).mapToObj(_ -> " ").collect(Collectors.joining());
   }
@@ -169,10 +157,6 @@ public class MapNamedParamMap implements NamedParamMap, Formattable {
         }
         case String s -> sb.append(stringValue(s));
         case Enum<?> e -> sb.append(e.name().toLowerCase());
-        case InterpolableString is -> sb
-            .append(StringParser.INTERPOLATED_STRING_BOUNDARY)
-            .append(is)
-            .append(StringParser.INTERPOLATED_STRING_BOUNDARY);
         default -> sb.append(l.get(j).toString());
       }
       if (j < l.size() - 1) {
@@ -192,14 +176,12 @@ public class MapNamedParamMap implements NamedParamMap, Formattable {
   ) {
     for (int j = 0; j < l.size(); j++) {
       sb.append("\n").append(indent(w + indent + indent));
-      if (l.get(j) instanceof NamedParamMap m) {
-        prettyToString(m, sb, maxW, w + indent + indent, indent, space);
-      } else if (l.get(j) instanceof String s) {
-        sb.append(stringValue(s));
-      } else if (l.get(j) instanceof Enum<?> e) {
-        sb.append(e.name().toLowerCase());
-      } else {
-        sb.append(l.get(j).toString());
+
+      switch (l.get(j)) {
+        case NamedParamMap m -> prettyToString(m, sb, maxW, w + indent + indent, indent, space);
+        case String s -> sb.append(stringValue(s));
+        case Enum<?> e -> sb.append(e.name().toLowerCase());
+        default -> sb.append(l.get(j).toString());
       }
       if (j < l.size() - 1) {
         sb.append(TokenType.LIST_SEPARATOR.rendered());
@@ -252,10 +234,6 @@ public class MapNamedParamMap implements NamedParamMap, Formattable {
       }
       case String s -> sb.append(stringValue(s));
       case null -> sb.append((String) null);
-      case InterpolableString is -> sb
-          .append(StringParser.INTERPOLATED_STRING_BOUNDARY)
-          .append(is)
-          .append(StringParser.INTERPOLATED_STRING_BOUNDARY);
       default -> sb.append(value);
     }
   }
@@ -586,11 +564,9 @@ public class MapNamedParamMap implements NamedParamMap, Formattable {
         case Integer i -> i.doubleValue();
         default -> null;
       };
-      case NAMED_PARAM_MAP, NAMED_PARAM_MAPS -> values.get(name);
+      case NAMED_PARAM_MAP, NAMED_PARAM_MAPS, STRING -> values.get(name);
       case BOOLEAN -> booleanValue(values.get(name));
       case ENUM -> enumValue(values.get(name), enumClass);
-      //case STRING -> getOrInterpolate(values.get(name), this); // TODO restore?
-      case STRING -> values.get(name);
       case INTS -> ((List<?>) values.get(name)).stream()
           .map(o -> switch (o) {
             case Double d -> d.intValue();
@@ -610,8 +586,7 @@ public class MapNamedParamMap implements NamedParamMap, Formattable {
           .toList();
       case ENUMS ->
         ((List<?>) values.get(name)).stream().map(o -> enumValue(o, enumClass)).toList();
-      case STRINGS ->
-        ((List<?>) values.get(name)).stream().toList();
+      case STRINGS -> ((List<?>) values.get(name)).stream().toList();
     };
   }
 

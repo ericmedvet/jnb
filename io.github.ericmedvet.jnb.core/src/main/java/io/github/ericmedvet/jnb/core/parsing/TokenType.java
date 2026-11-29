@@ -30,8 +30,8 @@ public enum TokenType {
       "((" + StringParser.PLAIN_STRING_REGEX + ")|(" + StringParser.QUOTED_STRING_REGEX + "))",
       "a|" + StringParser.QUOTED_STRING_BOUNDARY + "a" + StringParser.QUOTED_STRING_BOUNDARY
   ), INTERPOLATED_STRING(
-      "(" + StringParser.INTERPOLATED_STRING_REGEX + ")",
-      StringParser.INTERPOLATED_STRING_BOUNDARY + "a" + StringParser.INTERPOLATED_STRING_BOUNDARY
+      "(" + StringParser.INTERPOLABLE_STRING_REGEX + ")",
+      StringParser.INTERPOLABLE_STRING_BOUNDARY + "a" + StringParser.INTERPOLABLE_STRING_BOUNDARY
   ), CONST_NAME(
       "(" + Pattern.quote(StringParser.CONST_NAME_PREFIX) + StringParser.PLAIN_STRING_REGEX + ")",
       StringParser.CONST_NAME_PREFIX + "a"
