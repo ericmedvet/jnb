@@ -294,12 +294,11 @@
         <version>3.3.0</version>
         <configuration>
           <checkinComment>Publishing API Docs for version ${project.version}</checkinComment>
-          <content>${project.build.directory}/www-docs</content>
+          <content>${project.build.directory}/www-docs/${project.version}</content>
           <pubScmUrl>${project.scm.developerConnection}</pubScmUrl>
           <scmBranch>gh-pages</scmBranch>
           <serverId>github</serverId>
-          <subDirectory>docs</subDirectory>
-          <tryUpdate>true</tryUpdate>
+          <subDirectory>docs/${project.version}</subDirectory>
         </configuration>
       </plugin>
     </plugins>
