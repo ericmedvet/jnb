@@ -13,12 +13,12 @@ This command consumes in particular this part of the `pom.xml`:
   <artifactId>maven-scm-publish-plugin</artifactId>
   <version>3.3.0</version>
   <configuration>
-    <serverId>github</serverId>
-    <scmBranch>gh-pages</scmBranch>
     <checkinComment>Publishing API Docs for version ${project.version}</checkinComment>
-    <content>${project.build.directory}/www-docs</content>
+    <content>${project.build.directory}/www-docs/${project.version}</content>
     <pubScmUrl>${project.scm.developerConnection}</pubScmUrl>
-    <subDirectory>docs</subDirectory>
+    <scmBranch>gh-pages</scmBranch>
+    <serverId>github</serverId>
+    <subDirectory>docs/${project.version}</subDirectory>
   </configuration>
 </plugin>
 ```
@@ -52,6 +52,4 @@ Currently, the only content being published is the API docs, built with javadoc 
 </plugin>
 ```
 
-Note that this *should* results in having the *multiversion* docs on the web site.
-However, this goal is currently not achieved.
-<!-- For example, the one for the version `1.5.0-SNAPSHOT` is reachable at [ericmedvet.github.io/jnb/1.5.0-SNAPSHOT/apidocs/](https://ericmedvet.github.io/jnb/1.5.0-SNAPSHOT/apidocs/). -->
+Note that this results in having the *multiversion* docs on the web site.
