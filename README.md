@@ -4,6 +4,7 @@ The publication is done via **maven** with:
 ```sh
 mvn scm-publish:publish-scm
 ```
+after having done the `package` phase.
 
 This command consumes in particular this part of the `pom.xml`:
 ```xml
