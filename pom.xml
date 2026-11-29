@@ -299,6 +299,7 @@
           <scmBranch>gh-pages</scmBranch>
           <serverId>github</serverId>
           <subDirectory>docs</subDirectory>
+          <tryUpdate>true</tryUpdate>
         </configuration>
       </plugin>
     </plugins>
