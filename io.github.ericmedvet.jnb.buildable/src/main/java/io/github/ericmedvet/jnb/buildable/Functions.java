@@ -1012,11 +1012,22 @@ public class Functions {
 
   @Cacheable
   public static <X> FormattedNamedFunction<X, Double> uniqueness(
+      @Param(value = "name", dS = "uniqueness") String name,
       @Param(value = "of", dNPM = "f.identity()") Function<X, Collection<?>> beforeF,
       @Param(value = "format", dS = "%5.3f") String format
   ) {
     Function<Collection<?>, Double> f = ts -> (double) ts.stream().distinct().count() / (double) ts.size();
-    return FormattedNamedFunction.from(f, format, "uniqueness").compose(beforeF);
+    return FormattedNamedFunction.from(f, format, name).compose(beforeF);
+  }
+
+  @Cacheable
+  public static <X, T> FormattedNamedFunction<X, Collection<T>> values(
+      @Param(value = "values", dS = "values") String name,
+      @Param(value = "of", dNPM = "f.identity()") Function<X, Map<?, T>> beforeF,
+      @Param(value = "format", dS = "%5.3f") String format
+  ) {
+    Function<Map<?, T>, Collection<T>> f = Map::values;
+    return FormattedNamedFunction.from(f, format, name).compose(beforeF);
   }
 
 }
